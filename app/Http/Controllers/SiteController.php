@@ -5,15 +5,27 @@ use App\Models\{HomeBuildItem,Lead,Post,Service};
 use Illuminate\Http\Request;
 class SiteController extends Controller {
  public function home(){
+  $draftServicePaths = Service::where('is_published', false)
+   ->pluck('slug')
+   ->map(fn (string $slug) => '/services/'.$slug);
+
   return view('home',[
    'latestPosts'=>Post::published()->latest('published_at')->limit(8)->get(),
-   'homeBuildItems'=>HomeBuildItem::orderBy('sort')->orderBy('id')->get(),
+   'homeBuildItems'=>HomeBuildItem::orderBy('sort')->orderBy('id')->get()
+    ->reject(fn (HomeBuildItem $item) => $draftServicePaths->contains(parse_url($item->url, PHP_URL_PATH))),
   ]);
  }
  public function service(Service $service){
+  abort_unless($service->is_published, 404);
+
+  $data = $service->data ?? [];
+  $relatedServices = is_array($data['related_services'] ?? null)
+   ? Service::published()->whereIn('id', $data['related_services'])->whereKeyNot($service->getKey())
+   : Service::published()->whereKeyNot($service->getKey());
+
   return view('service',[
    's'=>$service,
-   'relatedServices'=>Service::whereKeyNot($service->getKey())->orderBy('sort')->get(),
+   'relatedServices'=>$relatedServices->orderBy('sort')->get(),
   ]);
  }
  public function demo(Request $r){
@@ -26,7 +38,7 @@ class SiteController extends Controller {
  public function mark(Lead $lead){ $lead->update(['status'=>'contacted']); return back(); }
  public function sitemap(){
   $entries=collect([['url'=>route('home'),'lastmod'=>null]]);
-  Service::orderBy('sort')->get(['slug','updated_at'])->each(fn($service)=>$entries->push([
+  Service::published()->orderBy('sort')->get(['slug','updated_at'])->each(fn($service)=>$entries->push([
    'url'=>route('service',$service->slug),
    'lastmod'=>$service->updated_at,
   ]));

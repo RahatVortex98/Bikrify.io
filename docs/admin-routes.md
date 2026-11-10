@@ -31,6 +31,12 @@ Sign in at `/admin/login` using an existing admin email and password. All other 
 | POST | /admin/blog/posts | Create post |
 | GET | /admin/blog/posts/{post}/edit | Edit-post form |
 | PUT | /admin/blog/posts/{post} | Update post |
+| GET | /admin/services | List services |
+| GET | /admin/services/create | Create-service form |
+| POST | /admin/services | Create service |
+| GET | /admin/services/{service}/edit | Edit-service form |
+| PUT | /admin/services/{service} | Update service |
+| DELETE | /admin/services/{service} | Delete service |
 | GET | /admin/homepage/what-we-build | Homepage cards |
 | GET | /admin/homepage/what-we-build/create | Create-card form |
 | POST | /admin/homepage/what-we-build | Create card |
@@ -39,5 +45,9 @@ Sign in at `/admin/login` using an existing admin email and password. All other 
 | DELETE | /admin/homepage/what-we-build/{homeBuildItem} | Delete card |
 
 All admins can add admins and edit user details/passwords. New passwords require confirmation and at least 12 characters. Leave the password blank when editing to keep it unchanged. Passwords are hashed and never displayed. Password changes invalidate the changed user's other authenticated admin sessions on their next request.
+
+Service pages can be saved as drafts. Drafts are excluded from public service navigation, homepage cards, the footer, related-service links, and sitemap, and their public URLs return 404. Create and edit forms accept the page fields directly; the create form can also validate and import a JSON service object.
+
+The service record fields are `title`, `slug`, `tagline`, `intro`, `sort`, and `is_published`. Its `data` JSON contains `h1`, `nav_title`, `seo_title` (the meta title), `meta_description`, `problems` (strings), `solutions` (strings), `caps` (title/text pairs), `steps` (title/text pairs), `faq` (question/answer pairs), `sections` (heading/Markdown-body pairs), `related_services` (service IDs), and `pricing_text`.
 
 For another environment, run `php artisan migrate` and `npm run build` before using the new login and user panel.

@@ -39,10 +39,9 @@
  <div class="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4">
   <div><x-logo :dark="true"/><p class="mt-4 max-w-xs text-sm">Software that runs your orders, stock, and accounts, so you can focus on growing.</p>
    <p class="mt-5 text-sm">&#128737;&#65039; Secure by design &nbsp;|&nbsp; &#128274; Encrypted sensitive data</p></div>
-  <div class="text-sm"><p class="mb-3 font-medium text-white">Solutions</p><p class="mb-2 text-xs text-slate-400">By industry</p>
-   <a class="block py-1 hover:text-white" href="{{ route('service','custom-erp-software-bangladesh') }}">Manufacturing</a>
-   <a class="block py-1 hover:text-white" href="{{ route('service','custom-erp-software-bangladesh') }}">Logistics</a>
-   <a class="block py-1 hover:text-white" href="{{ route('service','order-management-system-for-facebook-sellers') }}">E-commerce Retail</a></div>
+  <div class="text-sm"><p class="mb-3 font-medium text-white">Solutions</p><p class="mb-2 text-xs text-slate-400">Services</p>
+   @foreach($services as $n)<a class="block py-1 hover:text-white" href="{{ route('service',$n) }}">{{ $n->data['nav_title'] ?? $n->title }}</a>@endforeach
+  </div>
   <div class="text-sm"><p class="mb-3 font-medium text-white">Resources</p><p class="mb-2 text-xs text-slate-400">Company</p>
    <a class="block py-1 hover:text-white" href="{{ route('blog.index') }}">Blog</a><a class="block py-1 hover:text-white" href="/case-studies">Case Studies</a><a class="block py-1 hover:text-white" href="/security">Security Center</a><a class="block py-1 hover:text-white" href="/status">System Status</a>
    <p class="mb-2 mt-5 text-xs text-slate-400">Legal</p>

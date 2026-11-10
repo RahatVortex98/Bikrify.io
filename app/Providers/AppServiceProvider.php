@@ -7,7 +7,7 @@ class AppServiceProvider extends ServiceProvider {
  public function register(): void {}
  public function boot(): void {
   View::composer(['home','layouts.app','partials.form'],function($v){
-   $v->with('services',Schema::hasTable('services')?Service::orderBy('sort')->get():collect());
+   $v->with('services',Schema::hasTable('services')?Service::published()->orderBy('sort')->get():collect());
   });
  }
 }

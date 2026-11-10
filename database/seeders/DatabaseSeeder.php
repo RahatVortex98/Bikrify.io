@@ -134,6 +134,10 @@ class DatabaseSeeder extends Seeder
                 ?? Service::where('slug', $oldSlug)->first()
                 ?? new Service;
 
+            if ($service->exists) {
+                continue;
+            }
+
             $service->fill([
                 'slug' => $slug,
                 'title' => $serviceData['title'],
@@ -151,11 +155,19 @@ class DatabaseSeeder extends Seeder
                     'sections' => $serviceData['sections'],
                     'faq' => $serviceData['faq'],
                     'steps' => $steps,
+                    'pricing_text' => 'Pricing depends on modules, users, and branches. We give a fixed quote after a short discovery call.',
                 ],
+                'is_published' => true,
             ])->save();
         }
 
         Service::orderBy('sort')->get()->each(function (Service $service) {
+            $data = $service->data ?? [];
+            if (! array_key_exists('related_services', $data)) {
+                $data['related_services'] = Service::whereKeyNot($service->getKey())->pluck('id')->all();
+                $service->update(['data' => $data]);
+            }
+
             HomeBuildItem::firstOrCreate(
                 ['url' => '/services/'.$service->slug],
                 [
