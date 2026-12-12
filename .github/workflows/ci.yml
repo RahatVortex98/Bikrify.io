@@ -113,7 +113,8 @@ jobs:
           printf 'Host server\n HostName %s\n Port %s\n User %s\n IdentityFile ~/.ssh/id_deploy\n IdentitiesOnly yes\n' "$SSH_HOST" "${SSH_PORT:-22}" "$SSH_USER" > ~/.ssh/config
 
       - name: Check the server is ready
-        run: ssh server "test -f '$DEPLOY_PATH/.env' && $PHP_BIN -r 'exit(version_compare(PHP_VERSION, \"8.4.1\", \">=\") ? 0 : 1);'"
+        run: |
+          ssh server "test -f '$DEPLOY_PATH/.env' && $PHP_BIN -r 'exit(version_compare(PHP_VERSION, \"8.4.1\", \">=\") ? 0 : 1);'"
 
       # No --delete: files that exist only on the server are never removed.
       # The shared host does not provide rsync, so stream a tar archive over SSH.
