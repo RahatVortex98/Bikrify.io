@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -66,7 +67,7 @@ jobs:
   # variable DEPLOY_ENABLED is "true". See docs/deployment.md.
   deploy:
     needs: test-and-build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    if: (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-production
@@ -115,14 +116,16 @@ jobs:
         run: ssh server "test -f '$DEPLOY_PATH/.env' && $PHP_BIN -r 'exit(version_compare(PHP_VERSION, \"8.4.1\", \">=\") ? 0 : 1);'"
 
       # No --delete: files that exist only on the server are never removed.
+      # The shared host does not provide rsync, so stream a tar archive over SSH.
       - name: Upload files
         run: |
           ssh server "cd '$DEPLOY_PATH' && if [ -f vendor/autoload.php ]; then $PHP_BIN artisan down; fi"
-          rsync -az \
-            --exclude='.git*' --exclude='.claude' --exclude='.env*' --exclude='node_modules' \
-            --exclude='tests' --exclude='storage' --exclude='public/storage' --exclude='public/hot' \
+          tar \
+            --exclude='.git' --exclude='.git*' --exclude='.claude' --exclude='.agents' \
+            --exclude='.env*' --exclude='node_modules' --exclude='tests' \
+            --exclude='storage' --exclude='public/storage' --exclude='public/hot' \
             --exclude='bootstrap/cache/*.php' --exclude='database/*.sqlite' \
-            ./ "server:$DEPLOY_PATH/"
+            -czf - . | ssh server "tar -xzf - -C '$DEPLOY_PATH'"
 
       - name: Migrate and refresh caches
         run: |
