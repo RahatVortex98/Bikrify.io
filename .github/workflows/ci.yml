@@ -36,7 +36,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
 
       - name: Install PHP dependencies
@@ -44,6 +44,10 @@ jobs:
 
       - name: Install JavaScript dependencies
         run: npm ci
+
+      # Must come before the tests: pages cannot render without the Vite manifest.
+      - name: Build frontend assets
+        run: npm run build
 
       - name: Configure application
         run: |
@@ -58,5 +62,75 @@ jobs:
       - name: Run tests
         run: php artisan test
 
-      - name: Build frontend assets
-        run: npm run build
+  # Runs only for pushes to main, after the tests pass, and only once the repository
+  # variable DEPLOY_ENABLED is "true". See docs/deployment.md.
+  deploy:
+    needs: test-and-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_PORT: ${{ secrets.SSH_PORT }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      PHP_BIN: ${{ vars.PHP_BIN || 'php' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, mbstring, zip
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build the release
+        run: |
+          composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader
+          npm ci
+          npm run build
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          : "${SSH_HOST:?missing}" "${SSH_USER:?missing}" "${DEPLOY_PATH:?missing}" "${SSH_KEY:?missing}" "${SSH_KNOWN_HOSTS:?missing}"
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host server\n HostName %s\n Port %s\n User %s\n IdentityFile ~/.ssh/id_deploy\n IdentitiesOnly yes\n' "$SSH_HOST" "${SSH_PORT:-22}" "$SSH_USER" > ~/.ssh/config
+
+      - name: Check the server is ready
+        run: ssh server "test -f '$DEPLOY_PATH/.env' && $PHP_BIN -r 'exit(version_compare(PHP_VERSION, \"8.4.1\", \">=\") ? 0 : 1);'"
+
+      # No --delete: files that exist only on the server are never removed.
+      - name: Upload files
+        run: |
+          ssh server "cd '$DEPLOY_PATH' && if [ -f vendor/autoload.php ]; then $PHP_BIN artisan down; fi"
+          rsync -az \
+            --exclude='.git*' --exclude='.claude' --exclude='.env*' --exclude='node_modules' \
+            --exclude='tests' --exclude='storage' --exclude='public/storage' --exclude='public/hot' \
+            --exclude='bootstrap/cache/*.php' --exclude='database/*.sqlite' \
+            ./ "server:$DEPLOY_PATH/"
+
+      - name: Migrate and refresh caches
+        run: |
+          ssh server "cd '$DEPLOY_PATH' \
+            && mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+            && rm -f bootstrap/cache/*.php \
+            && $PHP_BIN artisan package:discover \
+            && $PHP_BIN artisan migrate --force \
+            && $PHP_BIN artisan optimize \
+            && $PHP_BIN artisan queue:restart \
+            && $PHP_BIN artisan up"
