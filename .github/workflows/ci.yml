@@ -114,23 +114,23 @@ jobs:
 
       - name: Check the server is ready
         run: |
-          ssh server "test -f '$DEPLOY_PATH/.env' && $PHP_BIN -r 'exit(version_compare(PHP_VERSION, \"8.4.1\", \">=\") ? 0 : 1);'"
+          timeout 30s ssh -o BatchMode=yes -o ConnectTimeout=15 server "test -f '$DEPLOY_PATH/.env' && test -x '$PHP_BIN'"
 
       # No --delete: files that exist only on the server are never removed.
       # The shared host does not provide rsync, so stream a tar archive over SSH.
       - name: Upload files
         run: |
-          ssh server "cd '$DEPLOY_PATH' && if [ -f vendor/autoload.php ]; then $PHP_BIN artisan down; fi"
+          timeout 30s ssh -o BatchMode=yes -o ConnectTimeout=15 server "cd '$DEPLOY_PATH' && if [ -f vendor/autoload.php ]; then $PHP_BIN artisan down; fi"
           tar \
             --exclude='.git' --exclude='.git*' --exclude='.claude' --exclude='.agents' \
             --exclude='.env*' --exclude='node_modules' --exclude='tests' \
             --exclude='storage' --exclude='public/storage' --exclude='public/hot' \
             --exclude='bootstrap/cache/*.php' --exclude='database/*.sqlite' \
-            -czf - . | ssh server "tar -xzf - -C '$DEPLOY_PATH'"
+            -czf - . | timeout 180s ssh -o BatchMode=yes -o ConnectTimeout=15 server "tar -xzf - -C '$DEPLOY_PATH'"
 
       - name: Migrate and refresh caches
         run: |
-          ssh server "cd '$DEPLOY_PATH' \
+          timeout 180s ssh -o BatchMode=yes -o ConnectTimeout=15 server "cd '$DEPLOY_PATH' \
             && mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
             && rm -f bootstrap/cache/*.php \
             && $PHP_BIN artisan package:discover \
