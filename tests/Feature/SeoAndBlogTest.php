@@ -83,6 +83,8 @@ class SeoAndBlogTest extends TestCase
 
     public function test_home_page_keeps_blog_section_visible_when_there_are_no_published_posts(): void
     {
+        Post::query()->delete();
+
         $this->get(route('home'))
             ->assertOk()
             ->assertSeeInOrder(['Workflows to plan', 'Practical business guides and ideas', 'New articles are being prepared.'])
@@ -211,20 +213,56 @@ class SeoAndBlogTest extends TestCase
         $this->get(route('blog.show', $draft))->assertNotFound();
     }
 
-    public function test_supplied_blog_seeder_creates_five_drafts_without_publishing_them(): void
+    public function test_blog_seeder_is_idempotent_and_never_overwrites_edits(): void
     {
+        $this->assertSame(7, Post::published()->count());
+
+        $post = Post::where('slug', 'excel-vs-order-management-software')->firstOrFail();
+        $post->update(['title' => 'Edited by the team', 'published_at' => null]);
+
         $this->seed(BlogSeeder::class);
 
-        $posts = Post::all();
-        $this->assertCount(5, $posts);
+        $this->assertSame(7, Post::count());
+        $this->assertSame('Edited by the team', $post->fresh()->title);
+        $this->assertNull($post->fresh()->published_at);
 
-        foreach ($posts as $post) {
-            $this->assertNull($post->published_at);
-            $this->assertLessThanOrEqual(60, mb_strlen($post->title));
-            $this->assertLessThanOrEqual(155, mb_strlen($post->meta_description));
+        foreach (Post::published()->with('category', 'tags')->get() as $seeded) {
+            $this->assertLessThanOrEqual(60, mb_strlen($seeded->title));
+            $this->assertLessThanOrEqual(155, mb_strlen($seeded->meta_description));
+            $this->assertNotNull($seeded->category);
+            $this->assertNotEmpty($seeded->tags);
+            $this->assertFileExists(public_path($seeded->image));
+            $this->get(route('blog.show', $seeded))->assertOk();
         }
+    }
 
-        $this->get(route('blog.index'))->assertDontSee('How to Stop Fake Orders in F-commerce Bangladesh');
+    public function test_every_sitemap_url_is_reachable_and_internal_links_are_not_broken(): void
+    {
+        preg_match_all('/<loc>(.*?)<\/loc>/', $this->get(route('sitemap'))->getContent(), $locations);
+        $checked = [];
+
+        foreach ($locations[1] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertSame(1, preg_match_all('/<h1(?:\s|>)/i', $html), $url);
+            $this->jsonLd($html);
+
+            preg_match_all('/<a\s[^>]*href="([^"#?]+)/i', $html, $links);
+            foreach ($links[1] as $link) {
+                if (str_starts_with($link, '/') || str_starts_with($link, url('/'))) {
+                    $checked[$link] ??= $this->get($link)->status();
+                    $this->assertContains($checked[$link], [200, 301], "{$link} linked from {$url}");
+                }
+            }
+        }
+    }
+
+    public function test_blog_search_category_tag_and_pagination_pages(): void
+    {
+        $this->get(route('blog.index', ['q' => 'courier']))->assertOk()->assertSee('Steadfast vs Pathao')->assertSee('noindex', false);
+        $this->get(route('blog.category', 'delivery'))->assertOk()->assertSee('Steadfast vs Pathao');
+        $this->get(route('blog.tag', 'erp'))->assertOk()->assertSee('What Is ERP?');
+        $this->get(route('blog.index', ['page' => 99]))->assertNotFound();
+        $this->get('/no-such-page')->assertNotFound()->assertSee('We could not find that page');
     }
 
     public function test_published_markdown_is_rendered_without_raw_html_or_unsafe_links(): void
@@ -331,16 +369,77 @@ class SeoAndBlogTest extends TestCase
             ->assertSee($post->updated_at->toAtomString(), false);
     }
 
-    public function test_robots_file_allows_public_pages_and_excludes_admin_and_api(): void
+    public function test_robots_allows_public_pages_only_when_indexing_is_enabled(): void
     {
-        $robots = file_get_contents(public_path('robots.txt'));
+        config(['seo.indexing' => true]);
+        $this->get('/robots.txt')->assertOk()
+            ->assertSee("Allow: /\nDisallow: /admin\nDisallow: /api", false)
+            ->assertSee('Sitemap: '.route('sitemap'), false);
 
-        $this->assertIsString($robots);
-        $this->assertStringContainsString('User-agent: *', $robots);
-        $this->assertStringContainsString('Allow: /', $robots);
-        $this->assertStringContainsString('Disallow: /admin', $robots);
-        $this->assertStringContainsString('Disallow: /api', $robots);
-        $this->assertStringContainsString('Sitemap: https://bikrify.io/sitemap.xml', $robots);
+        config(['seo.indexing' => false]);
+        $this->get('/robots.txt')->assertSee("Disallow: /\n", false)->assertDontSee('Sitemap', false);
+        $this->get(route('home'))->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+    }
+
+    public function test_admin_blog_form_saves_taxonomy_and_seo_fields(): void
+    {
+        $admin = User::forceCreate(['is_admin' => true, 'name' => 'Editor', 'email' => 'taxonomy@example.test', 'password' => Hash::make('secure-test-password')]);
+        $post = Post::firstOrFail();
+
+        $this->actingAs($admin)->get(route('admin.blog.create'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.blog.edit', $post))->assertOk()->assertSee('Secondary keywords');
+        $this->actingAs($admin)->put(route('admin.blog.update', $post), [
+            'title' => $post->title, 'slug' => $post->slug, 'excerpt' => $post->excerpt,
+            'meta_description' => $post->meta_description, 'body' => $post->body, 'published_at' => '',
+            'meta_title' => 'A custom search title', 'tags' => 'Courier, New tag, courier', 'is_featured' => '1',
+            'image' => 'images/blog/erp.svg',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('A custom search title', $post->fresh()->meta_title);
+        $this->assertEqualsCanonicalizing(['Courier', 'New tag'], $post->tags()->pluck('name')->all());
+    }
+
+    public function test_every_error_status_has_its_own_animated_page(): void
+    {
+        foreach ([401, 402, 403, 404, 405, 419, 429, 500, 502, 503] as $code) {
+            $this->get("/errors/{$code}")
+                ->assertStatus($code)
+                ->assertSee('class="scene"', false)
+                ->assertSee('>'.$code.'</text>', false)
+                ->assertSee('noindex', false);
+        }
+    }
+
+    public function test_homepage_is_the_base_url_and_the_old_address_redirects_to_it(): void
+    {
+        $this->get('/')->assertOk()->assertSee('<link rel="canonical" href="'.route('home'), false);
+        $this->get('/e-commerce-software-company-bangladesh?utm_source=x')
+            ->assertStatus(301)
+            ->assertRedirect(route('home').'?utm_source=x')
+            ->assertHeader('Clear-Site-Data', '"cache"');
+        $this->get('/sitemap.xml')->assertDontSee('e-commerce-software-company');
+    }
+
+    public function test_admin_can_switch_a_post_off_and_on_and_delete_it(): void
+    {
+        $admin = \App\Models\User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+        $post = \App\Models\Post::create(['title' => 'Switch me', 'slug' => 'switch-me', 'excerpt' => 'e', 'meta_description' => 'm', 'body' => 'b', 'published_at' => now()->subDay()]);
+        $date = $post->fresh()->published_at;
+
+        $this->patch("/admin/blog/posts/{$post->id}/toggle")->assertRedirect(route('login'));
+        $this->actingAs($admin)->patch("/admin/blog/posts/{$post->id}/toggle")->assertRedirect();
+        $this->assertFalse($post->fresh()->is_active);
+        $this->assertEquals($date, $post->fresh()->published_at);
+        $this->get('/blog/switch-me')->assertNotFound();
+        $this->get('/blog')->assertDontSee('Switch me');
+
+        $this->patch("/admin/blog/posts/{$post->id}/toggle");
+        $this->get('/blog/switch-me')->assertOk();
+
+        $this->get("/admin/blog/posts/{$post->id}/edit")->assertOk()->assertSee('>SEO</h2>', false);
+        $this->delete("/admin/blog/posts/{$post->id}")->assertRedirect(route('admin.blog.index'));
+        $this->assertDatabaseMissing('posts', ['slug' => 'switch-me']);
     }
 
     private function wordCount(string $html): int

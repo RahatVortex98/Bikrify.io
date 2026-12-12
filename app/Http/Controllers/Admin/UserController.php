@@ -13,7 +13,10 @@ class UserController extends Controller
 {
     public function index()
     {
-        return view('admin.users.index', ['users' => User::orderBy('name')->paginate(20)]);
+        return view('admin.users.index', [
+            'users' => User::orderBy('name')->paginate(20),
+            'invitations' => \App\Models\AdminInvitation::with('inviter')->latest('updated_at')->limit(50)->get(),
+        ]);
     }
 
     public function create()

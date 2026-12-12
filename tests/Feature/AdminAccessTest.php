@@ -18,7 +18,7 @@ class AdminAccessTest extends TestCase
 
     public function test_guests_are_redirected_to_login_for_all_admin_pages(): void
     {
-        foreach (['/admin', '/admin/leads', '/admin/prospects', '/admin/customers', '/admin/customers/new', '/admin/blog/posts', '/admin/blog/posts/create', '/admin/homepage/what-we-build', '/admin/homepage/what-we-build/create', '/admin/users', '/admin/users/create'] as $url) {
+        foreach (['/admin', '/admin/dashboard', '/admin/leads', '/admin/prospects', '/admin/customers', '/admin/customers/new', '/admin/blog/posts', '/admin/blog/posts/create', '/admin/homepage/what-we-build', '/admin/homepage/what-we-build/create', '/admin/users', '/admin/users/create'] as $url) {
             $this->get($url)->assertRedirect('/admin/login');
         }
         $this->get('/admin/login')->assertOk()->assertSee('Admin sign in');
@@ -27,7 +27,7 @@ class AdminAccessTest extends TestCase
     public function test_admin_can_login_and_logout_with_a_browser_session(): void
     {
         $admin = $this->admin();
-        $this->post('/admin/login', ['email' => $admin->email, 'password' => 'existing-password'])->assertRedirect('/admin/leads');
+        $this->post('/admin/login', ['email' => $admin->email, 'password' => 'existing-password'])->assertRedirect('/admin/dashboard');
         $this->assertAuthenticatedAs($admin);
         $this->get('/admin/users')->assertOk()->assertSee($admin->email);
         $this->post('/admin/logout')->assertRedirect('/admin/login');
@@ -62,7 +62,7 @@ class AdminAccessTest extends TestCase
         $this->assertTrue(Hash::check('changed-admin-password', $user->fresh()->password));
         $this->assertFalse(Hash::check('new-admin-password', $user->fresh()->password));
         $this->post('/admin/logout');
-        $this->post('/admin/login', ['email' => $user->email, 'password' => 'changed-admin-password'])->assertRedirect('/admin/leads');
+        $this->post('/admin/login', ['email' => $user->email, 'password' => 'changed-admin-password'])->assertRedirect('/admin/dashboard');
         $this->assertAuthenticatedAs($user);
     }
 
@@ -73,5 +73,20 @@ class AdminAccessTest extends TestCase
         $this->actingAs($admin)->put('/admin/users/'.$admin->id, ['name' => 'Updated', 'email' => $admin->email, 'password' => ''])->assertRedirect('/admin/users');
         $this->assertSame($hash, $admin->fresh()->password);
         $this->post('/admin/users', ['name' => 'Duplicate', 'email' => $admin->email, 'password' => 'short', 'password_confirmation' => 'mismatch'])->assertSessionHasErrors(['email', 'password']);
+    }
+
+    public function test_dashboard_reports_figures_from_the_database(): void
+    {
+        $admin = \App\Models\User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+        $this->actingAs($admin)->get('/admin/dashboard')->assertOk()->assertSee('No demo requests yet.');
+
+        $customer = \App\Models\Customer::create(['name' => 'Late Shop', 'phone' => '1', 'plan' => 'monthly', 'monthly_fee' => 1500, 'paid_until' => today()->subDays(3)]);
+        \App\Models\Payment::create(['customer_id' => $customer->id, 'amount' => 4321, 'paid_on' => now('Asia/Dhaka')->toDateString()]);
+        \App\Models\Lead::create(['name' => 'Fresh Lead', 'phone' => '2', 'service' => 'POS']);
+
+        $this->get('/admin/dashboard')->assertOk()
+            ->assertSee('4,321 BDT')->assertSee('1,500 BDT')->assertSee('1 overdue')
+            ->assertSee('Late Shop')->assertSee('Fresh Lead')->assertViewHas('newLeads', 1);
     }
 }

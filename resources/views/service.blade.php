@@ -10,55 +10,87 @@
 <script type="application/ld+json">{!! Illuminate\Support\Js::encode($faqSchema) !!}</script>
 @endpush
 @section('content')
-<section class="bg-mist"><div class="mx-auto max-w-6xl px-5 py-14 md:py-20">
- <p class="text-sm"><a class="hover:text-brand" href="{{ route('home') }}">Home</a> / <a class="hover:text-brand" href="{{ route('home') }}#services">Services</a> / {{ $s->title }}</p>
- <h1 class="mt-5 max-w-3xl text-4xl font-semibold leading-tight text-brand md:text-5xl">{{ $s->data['h1'] ?? $s->title }}</h1>
- <p class="mt-4 max-w-2xl text-xl text-ink">{{ $s->tagline }}</p>
- <p class="mt-4 max-w-2xl">{{ $s->intro }}</p>
- <a href="#demo" class="mt-8 inline-block rounded-full bg-spark px-7 py-3.5 font-medium text-white hover:bg-orange-600">Book a free demo</a>
+<section class="border-b border-slate-200 bg-mist"><div class="wrap py-10 md:py-16">
+ <x-breadcrumbs :trail="['Services' => route('home').'#services', $s->title => route('service',$s)]"/>
+ <div class="mt-8 grid items-center gap-12 lg:grid-cols-[1.15fr_1fr]">
+  <div>
+   <h1 class="h-display">{{ $s->data['h1'] ?? $s->title }}</h1>
+   <p class="mt-4 max-w-xl text-xl leading-8 text-ink">{{ $s->tagline }}</p>
+   <p class="mt-4 max-w-xl leading-8">{{ $s->intro }}</p>
+   <div class="mt-8 flex flex-wrap gap-3"><a href="#demo" class="btn btn-primary">Book a free demo</a><a href="#questions" class="btn btn-outline">Common questions</a></div>
+  </div>
+  <x-service-visual :slug="$s->slug"/>
+ </div>
 </div></section>
-<section class="mx-auto grid max-w-6xl gap-6 px-5 py-16 md:grid-cols-2">
- <div class="rounded-3xl border border-slate-200 p-7"><h2 class="text-xl font-medium text-brand">Problems we remove</h2>
-  <ul class="mt-4 space-y-3">@foreach($s->data['problems'] ?? [] as $p)<li class="flex gap-3"><span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-red-500"></span>{{ $p }}</li>@endforeach</ul></div>
- <div class="rounded-3xl bg-brand p-7 text-white"><h2 class="text-xl font-medium">What you get instead</h2>
-  <ul class="mt-4 space-y-3">@foreach($s->data['solutions'] ?? [] as $p)<li class="flex gap-3"><span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-spark"></span>{{ $p }}</li>@endforeach</ul></div>
+
+<section class="wrap section grid gap-10 md:grid-cols-2 md:gap-0">
+ <div class="md:pr-10">
+  <h2 class="h-section">Problems we remove</h2>
+  <ul class="rows mt-6">@foreach($s->data['problems'] ?? [] as $p)<li class="flex gap-4 text-slate-600"><span aria-hidden="true" class="font-semibold text-red-700">✕</span>{{ $p }}</li>@endforeach</ul>
+ </div>
+ <div class="rounded-card bg-brand p-6 text-white md:p-8">
+  <h2 class="text-2xl font-semibold md:text-3xl">What you get instead</h2>
+  <ul class="mt-6 divide-y divide-white/20">@foreach($s->data['solutions'] ?? [] as $p)<li class="flex gap-4 py-5"><span aria-hidden="true" class="font-semibold text-spark">✓</span>{{ $p }}</li>@endforeach</ul>
+ </div>
 </section>
-@if(!empty($s->data['sections']))
-<section class="mx-auto max-w-4xl space-y-10 px-5 py-16">
- @foreach($s->data['sections'] ?? [] as [$heading,$copy])
-  <div><h2 class="text-2xl font-semibold text-brand">{{ $heading }}</h2><div class="mt-4 leading-8">{!! Illuminate\Support\Str::markdown($copy, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div></div>
- @endforeach
-</section>
+
+@if(!empty($s->data['caps']))
+<section class="border-y border-slate-200 bg-mist"><div class="wrap section grid gap-8 lg:grid-cols-[18rem_1fr]">
+ <h2 class="h-section">Capabilities</h2>
+ <dl class="grid gap-x-10 sm:grid-cols-2">
+  @foreach($s->data['caps'] as [$t,$d])<div class="border-t-2 border-brand py-5"><dt class="font-semibold text-brand">{{ $t }}</dt><dd class="mt-2 text-sm leading-7">{{ $d }}</dd></div>@endforeach
+ </dl>
+</div></section>
 @endif
+
+@if(!empty($s->data['sections']))
+<div class="wrap section grid gap-10 lg:grid-cols-[18rem_1fr]">
+ <nav data-toc aria-label="On this page" class="self-start text-sm lg:sticky lg:top-24">
+  <p class="mb-3 font-semibold text-brand">On this page</p>
+  <ul class="border-l border-slate-200">@foreach($s->data['sections'] as [$heading])<li><a class="-ml-px block border-l-2 border-transparent py-2 pl-4 transition-colors hover:text-brand aria-[current=location]:border-spark aria-[current=location]:font-medium aria-[current=location]:text-brand" href="#{{ \Illuminate\Support\Str::slug($heading) }}">{{ $heading }}</a></li>@endforeach</ul>
+ </nav>
+ <div class="max-w-[68ch] space-y-12">
+  @foreach($s->data['sections'] as [$heading,$copy])
+   <section id="{{ \Illuminate\Support\Str::slug($heading) }}"><h2 class="text-2xl font-semibold text-brand">{{ $heading }}</h2><div class="prose-content mt-3">{!! Illuminate\Support\Str::markdown($copy, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div></section>
+  @endforeach
+ </div>
+</div>
+@endif
+
+<section class="border-t border-slate-200 bg-mist"><div class="wrap section">
+ <h2 class="h-section">How we roll it out</h2>
+ <ol class="mt-10 grid md:grid-cols-4">
+  @foreach($s->data['steps'] ?? [] as $i=>[$t,$d])
+   <li class="relative border-l-2 border-brand pb-8 pl-6 last:pb-0 md:border-l-0 md:border-t-2 md:pt-6 md:pb-0 md:pl-0 md:pr-6">
+    <span aria-hidden="true" class="absolute top-0 -left-[7px] h-3 w-3 rounded-full bg-brand md:-top-[7px] md:left-0"></span>
+    <p class="font-semibold text-brand">{{ $i+1 }}. {{ $t }}</p><p class="mt-2 text-sm leading-7">{{ $d }}</p>
+   </li>
+  @endforeach
+ </ol>
+</div></section>
+
+<section class="wrap section grid gap-10 lg:grid-cols-[18rem_1fr]">
+ <div>
+  <h2 class="h-section">Pricing</h2>
+  <p class="mt-3 text-sm leading-7">{{ $s->data['pricing_text'] ?? 'Pricing depends on modules, users, and branches. We give a fixed quote after a short discovery call.' }}</p>
+  <a href="#demo" class="text-link mt-4 inline-block text-sm">Ask for a quote</a>
+ </div>
+ <div class="max-w-3xl">
+  <h2 id="questions" class="h-section">Common questions</h2>
+  <x-accordion class="mt-5" id="service-faq" :items="$s->data['faq'] ?? []"/>
+  <p class="mt-6 text-sm">See <a class="text-link" href="{{ route('faq') }}">general questions about working with Bikrify</a>.</p>
+ </div>
+</section>
+
 @if($relatedServices->isNotEmpty())
-<section class="bg-mist py-12"><div class="mx-auto max-w-6xl px-5">
- <h2 class="text-2xl font-semibold text-brand">Explore related services</h2>
- <ul class="mt-4 flex flex-wrap gap-x-6 gap-y-3">
+<section class="wrap pb-16">
+ <h2 class="text-xl font-semibold text-brand">Explore related services</h2>
+ <ul class="mt-4 grid gap-x-10 md:grid-cols-2">
   @foreach($relatedServices as $related)
-   <li><a class="text-brand underline" href="{{ route('service',$related) }}">{{ $related->title }}</a></li>
+   <li class="border-t border-slate-200"><a class="group block py-5" href="{{ route('service',$related) }}"><span class="font-semibold text-brand group-hover:underline">{{ $related->title }}</span><span class="mt-1 block text-sm leading-7">{{ $related->tagline }}</span></a></li>
   @endforeach
  </ul>
-</div></section>
+</section>
 @endif
-<section class="bg-mist py-16"><div class="mx-auto max-w-6xl px-5">
- <h2 class="text-3xl font-semibold text-brand">Capabilities</h2>
- <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-  @foreach($s->data['caps'] ?? [] as [$t,$d])<div class="rounded-2xl bg-white p-6"><h3 class="font-medium text-brand">{{ $t }}</h3><p class="mt-2 text-sm">{{ $d }}</p></div>@endforeach
- </div>
-</div></section>
-<section class="mx-auto max-w-6xl px-5 py-16">
- <h2 class="text-3xl font-semibold text-brand">How we roll it out</h2>
- <ol class="mt-8 grid gap-5 md:grid-cols-4">
-  @foreach($s->data['steps'] ?? [] as $i=>[$t,$d])<li class="border-l-4 border-spark pl-4"><p class="font-medium text-brand">{{ $i+1 }}. {{ $t }}</p><p class="mt-1 text-sm">{{ $d }}</p></li>@endforeach
- </ol>
-</section>
-<section class="mx-auto max-w-3xl px-5 pb-16">
- <h2 class="text-3xl font-semibold text-brand">Pricing</h2>
- <p class="mt-3">{{ $s->data['pricing_text'] ?? 'Pricing depends on modules, users, and branches. We give a fixed quote after a short discovery call.' }}</p>
- <h2 class="mt-12 text-3xl font-semibold text-brand">Common questions</h2>
- <div class="mt-5 divide-y divide-slate-200 border-y border-slate-200">
-  @foreach($s->data['faq'] ?? [] as [$q,$a])<details class="py-4"><summary class="cursor-pointer font-medium text-brand">{{ $q }}</summary><p class="mt-2">{{ $a }}</p></details>@endforeach
- </div>
-</section>
 @include('partials.form')
 @endsection
