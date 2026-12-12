@@ -1,8 +1,8 @@
 # Deploying to cPanel
 
-Pushing to `main` runs the tests. If they pass and deployment is switched on, GitHub Actions
-builds the site and uploads it over SSH. The workflow uses a streamed `tar` archive because
-this shared host does not provide `rsync`.
+Pushing to `main` runs the tests. The production host is connected to GitHub through cPanel
+Git Version Control because the hosting firewall blocks GitHub-hosted runner IPs on SSH.
+The cPanel deployment task builds the release and updates the application safely.
 
 ## Once, in cPanel
 
@@ -31,8 +31,23 @@ this shared host does not provide `rsync`.
 
 | Variable | Value |
 |---|---|
-| `DEPLOY_ENABLED` | `true` when everything above is ready |
+| `DEPLOY_ENABLED` | reserved for the SSH workflow |
+| `DEPLOY_SSH_ENABLED` | `true` only after the host allows GitHub runner IPs |
 | `PHP_BIN` | `/opt/alt/php84/usr/bin/php` |
+
+## cPanel Git Version Control deployment
+
+The repository is registered in cPanel as `Bikrify production` at
+`/home/techstringit/repositories/Bikrify.io`. To deploy a new commit:
+
+1. Open cPanel > Git Version Control > Manage `Bikrify production`.
+2. Select **Pull or Deploy**, click **Update from Remote**, and wait for the pull to finish.
+3. Click **Deploy HEAD Commit**. The repository's `.cpanel.yml` runs the safe release script.
+
+The script preserves the production `.env`, storage, and hosting-level files. It installs
+production Composer dependencies, builds Vite assets, runs additive migrations, refreshes
+Laravel caches, restarts the queue workers, and brings the site out of maintenance mode even
+if a deployment command fails.
 
 ## After the first deploy
 

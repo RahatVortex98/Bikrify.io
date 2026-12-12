@@ -1,0 +1,4 @@
+---
+deployment:
+  tasks:
+    - /bin/bash /home/techstringit/repositories/Bikrify.io/scripts/deploy-cpanel.sh

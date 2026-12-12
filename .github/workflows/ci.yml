@@ -63,11 +63,11 @@ jobs:
       - name: Run tests
         run: php artisan test
 
-  # Runs only for pushes to main, after the tests pass, and only once the repository
-  # variable DEPLOY_ENABLED is "true". See docs/deployment.md.
+  # The shared host blocks GitHub-hosted runner IPs on SSH. Keep this job available
+  # for a future allowlist change, but use cPanel Git Version Control for deployment.
   deploy:
     needs: test-and-build
-    if: (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && vars.DEPLOY_ENABLED == 'true'
+    if: (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && vars.DEPLOY_ENABLED == 'true' && vars.DEPLOY_SSH_ENABLED == 'true'
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-production
