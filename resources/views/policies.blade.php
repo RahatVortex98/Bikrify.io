@@ -31,13 +31,14 @@ $sections=[
  ],
 ];
 @endphp
-<div class="mx-auto max-w-3xl px-5 py-16">
- <h1 class="text-4xl font-semibold text-brand">Rules &amp; Policies</h1>
- <p class="mt-3 text-sm">Last updated {{ date('F Y') }}. These terms apply to Bikrify customers.</p>
+<div class="wrap section max-w-3xl">
+ <x-breadcrumbs class="mb-5" :trail="['Rules & Policies' => url('/policies')]"/>
+ <h1 class="h-display">Rules &amp; Policies</h1>
+ <p class="mt-3 text-sm">These terms apply to Bikrify customers.</p>
  @foreach($sections as $title=>$items)
   <h2 class="mt-10 text-2xl font-medium text-brand">{{ $title }}</h2>
-  <ul class="mt-3 space-y-3">@foreach($items as $i)<li class="flex gap-3"><span class="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-spark"></span>{{ $i }}</li>@endforeach</ul>
+  <ul class="ticks mt-3 space-y-3">@foreach($items as $i)<li>{{ $i }}</li>@endforeach</ul>
  @endforeach
- <p class="mt-12">Questions? <a class="text-brand underline" href="mailto:{{ config('bikrify.email') }}">{{ config('bikrify.email') }}</a></p>
+ <p class="mt-12">Questions? <a class="text-link" href="mailto:{{ config('bikrify.email') }}">{{ config('bikrify.email') }}</a></p>
 </div>
 @endsection

@@ -1,15 +1,141 @@
 @import 'tailwindcss';
 @source '../**/*.blade.php';
+
 @theme {
- --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
- --color-ink: #12296b; --color-brand: #1e3a8a; --color-spark: #f97316; --color-mist: #f4f7ff;
+    --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+    --color-ink: #12296b;
+    --color-brand: #1e3a8a;
+    --color-spark: #f97316;      /* decorative accent only: too light for white text */
+    --color-action: #c2410c;     /* buttons and accent text (AA on white) */
+    --color-action-dark: #9a3412;
+    --color-mist: #f4f7ff;
+    --radius-card: 0.875rem;
 }
-html { scroll-behavior: smooth; }
-.whatsapp-contact { animation: whatsapp-pulse 5s ease-out infinite; }
+
+@layer base {
+    html { scroll-behavior: smooth; scroll-padding-top: 5rem; interpolate-size: allow-keywords; }
+    body { @apply bg-white font-sans text-slate-700 antialiased; }
+    h1, h2, h3 { text-wrap: balance; }
+    :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
+}
+
+@layer components {
+    .wrap { @apply mx-auto w-full max-w-6xl px-5; }
+    .section { @apply py-16 md:py-20; }
+    .h-display { @apply text-4xl font-semibold leading-tight tracking-tight text-brand md:text-5xl; }
+    .h-section { @apply text-2xl font-semibold tracking-tight text-brand md:text-3xl; }
+    .lede { @apply mt-4 max-w-2xl text-lg leading-8 text-slate-600; }
+
+    .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-transparent px-6 py-3 text-sm font-medium transition duration-200; }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { @apply bg-action text-white hover:bg-action-dark; }
+    .btn-outline { @apply border-brand text-brand hover:bg-mist; }
+    .btn-light { @apply bg-white text-brand hover:bg-mist; }
+
+    .card { @apply rounded-card border border-slate-200 bg-white p-6; }
+    .card-link { @apply transition duration-200 hover:-translate-y-0.5 hover:border-brand hover:shadow-lg hover:shadow-slate-200; }
+    .text-link { @apply font-medium text-brand underline decoration-slate-300 underline-offset-4 hover:decoration-brand; }
+    .chip { @apply inline-block rounded-md bg-mist px-2.5 py-1 text-xs font-medium text-brand; }
+    .nav-link { @apply border-b-2 border-transparent py-1 text-sm transition-colors hover:border-spark hover:text-brand aria-[current=page]:border-spark aria-[current=page]:text-brand; }
+    .field { @apply w-full rounded-lg border border-slate-300 bg-white px-4 py-3 font-normal text-slate-900 transition-colors placeholder:text-slate-500 hover:border-slate-400 focus:border-brand aria-invalid:border-red-600; }
+    .ticks li { @apply flex gap-3; }
+    .ticks li::before { content: ''; @apply mt-2.5 h-1.5 w-1.5 shrink-0 bg-spark; }
+
+    .prose-content { @apply leading-8; }
+    .prose-content h2 { @apply mt-10 mb-3 text-2xl font-semibold text-brand; }
+    .prose-content h3 { @apply mt-7 mb-2 text-lg font-medium text-brand; }
+    .prose-content p { @apply my-4; }
+    .prose-content ul { @apply my-4 list-disc pl-6; }
+    .prose-content ol { @apply my-4 list-decimal pl-6; }
+    .prose-content li { @apply my-1.5; }
+    .prose-content a { @apply text-brand underline; }
+    .prose-content table { @apply my-6 w-full border-collapse text-sm break-words; }
+    .prose-content th, .prose-content td { @apply border border-slate-300 p-3 text-left; }
+    .prose-content blockquote { @apply border-l-4 border-spark pl-4 text-slate-600; }
+
+    /* Accordion: native <details>; height animates where the browser supports ::details-content. */
+    .accordion { @apply divide-y divide-slate-200 border-y border-slate-200; }
+    .accordion summary { @apply flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-medium text-brand; }
+    .accordion summary::-webkit-details-marker { display: none; }
+    .accordion summary::after { content: ''; @apply mr-1 h-2.5 w-2.5 shrink-0 rotate-45 border-r-2 border-b-2 border-brand transition-transform duration-200; }
+    .accordion details[open] > summary::after { rotate: 180deg; }
+    .accordion details::details-content { height: 0; overflow: clip; transition: height .25s ease, content-visibility .25s allow-discrete; }
+    .accordion details[open]::details-content { height: auto; }
+    .accordion-body { @apply pb-5 leading-8; }
+}
+
+/* Scroll reveal: only hides once JS has confirmed it can show the element again. */
+.reveal-ready { opacity: 0; transform: translateY(16px); }
+.reveal-in { opacity: 1; transform: none; transition: opacity .5s ease var(--delay, 0ms), transform .5s ease var(--delay, 0ms); }
+
+.hero-row { animation: rise .5s ease both; animation-delay: var(--delay, 0ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+@view-transition { navigation: auto; }
+
+.whatsapp-contact { animation: whatsapp-pulse 5s ease-out 3; }
 @keyframes whatsapp-pulse {
- 0% { box-shadow: 0 0 0 0 rgb(37 211 102 / 45%); }
- 24% { box-shadow: 0 0 0 16px rgb(37 211 102 / 0%); }
- 25%, 100% { box-shadow: 0 0 0 0 rgb(37 211 102 / 0%); }
+    0% { box-shadow: 0 0 0 0 rgb(14 122 64 / 45%); }
+    24%, 100% { box-shadow: 0 0 0 16px rgb(14 122 64 / 0%); }
 }
-@media (prefers-reduced-motion: reduce) { .whatsapp-contact { animation: none; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+@media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+    html { scroll-behavior: auto; }
+    *, *::before, *::after, ::details-content { animation: none !important; transition: none !important; }
+}
+
+@layer components {
+    /* Sample slip used in service heroes. */
+    .slip { @apply w-full max-w-md justify-self-end rounded-card border border-slate-200 border-t-4 border-t-spark bg-white p-6 shadow-xl shadow-slate-200; }
+    .slip-title { @apply mb-3 flex items-center justify-between gap-3 font-semibold text-brand; }
+    .track li { @apply relative pb-4 pl-8 last:pb-0; animation: rise .5s ease both; animation-delay: var(--delay, 0ms); }
+    .track li::before { content: ''; @apply absolute top-1 left-0 h-4 w-4 rounded-full border-2 border-slate-300 bg-white; }
+    .track li::after { content: ''; @apply absolute top-5 bottom-0 left-[7px] w-0.5 bg-slate-200; }
+    .track li:last-child::after { display: none; }
+    .track li.done::before { @apply border-brand bg-brand; }
+    .track li.done::after { @apply bg-brand; }
+
+    .rows > * { @apply border-t border-slate-200 py-5; }
+}
+
+/* Admin dashboard. Unlayered on purpose, so these win over the utility classes inside each admin view. */
+.admin-main > div { padding: 1.5rem 1rem 3rem; }
+.admin-main h1 { font-size: 1.5rem; line-height: 2rem; color: var(--color-ink); }
+.admin .admin-main .rounded-full { border-radius: .5rem; }
+.admin-main .overflow-x-auto { background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; }
+.admin-main thead { background: #f8fafc; }
+.admin-main th { padding: .75rem; font-size: .8125rem; font-weight: 500; color: #64748b; white-space: nowrap; }
+.admin-main td { padding: .75rem; vertical-align: top; }
+.admin-main tbody tr { border-top: 1px solid #e2e8f0; border-bottom: 0; }
+.admin-main tbody tr:hover { background: #f8fafc; }
+.admin-main :is(input:not([type=checkbox], [type=radio], [type=file]), select, textarea) { background: #fff; border: 1px solid #cbd5e1; border-radius: .5rem; max-width: 100%; min-width: 0; }
+.admin-main input[type=file] { max-width: 100%; }
+.admin-main :is(input, select, textarea, button, a):focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.admin-main button { cursor: pointer; }
+.admin-main .grid > * { min-width: 0; }
+.admin-main :is(input[type=file], textarea) { width: 100%; }
+.admin-main td > a.rounded-full { display: inline-block; white-space: nowrap; }
+.admin-main > div > form.grid:not(#service-form, #post-form), .admin-main :is(#service-form, #post-form) > section, .admin-main section[aria-labelledby] { background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; padding: 1.25rem; }
+@media (min-width: 1024px) { .admin-main > div { padding: 2rem 2rem 4rem; } }
+@media (max-width: 767px) {
+    .admin-main .overflow-x-auto:has(table.stack) { background: transparent; border: 0; overflow: visible; }
+    .admin-main table.stack, .admin-main table.stack tbody, .admin-main table.stack tr, .admin-main table.stack td { display: block; width: 100%; }
+    .admin-main table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .admin-main table.stack tr { background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; margin-bottom: .75rem; padding: .5rem 0; }
+    .admin-main table.stack td { padding: .375rem 1rem; text-align: left; overflow-wrap: anywhere; }
+    .admin-main table.stack td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; font-weight: 400; color: #64748b; }
+    .admin-main table.stack td .justify-end { justify-content: flex-start; }
+}
+
+/* The logo's orange dot gently fades out and back. */
+.logo-dot { animation: logo-blink 1.8s ease-in-out infinite; }
+@keyframes logo-blink { 50% { opacity: .1; } }
+@media (prefers-reduced-motion: reduce) { .logo-dot { animation: none; } }
+
+/* Homepage hero: the chart grows and the process line fills once, on load. */
+.hero-bar { transform-origin: bottom; animation: hero-grow .7s cubic-bezier(.2,.8,.3,1) both; animation-delay: var(--delay); }
+.hero-line { transform-origin: left; animation: hero-fill .4s ease-out both; animation-delay: var(--delay); }
+@keyframes hero-grow { from { transform: scaleY(0); } }
+@keyframes hero-fill { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .hero-bar, .hero-line { animation: none; } }

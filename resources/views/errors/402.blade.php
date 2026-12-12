@@ -1,0 +1,1 @@
+@include('errors.layout', ['code' => 402, 'scene' => 'barrier', 'heading' => 'Payment is needed', 'message' => 'This page is available once payment is recorded. Contact us if you have already paid.'])

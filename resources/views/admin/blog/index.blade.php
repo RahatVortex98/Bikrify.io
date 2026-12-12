@@ -10,7 +10,26 @@
  <div class="mt-6 overflow-x-auto rounded-2xl border border-slate-200">
   <table class="w-full text-left text-sm"><thead class="bg-mist text-brand"><tr><th class="p-3">Title</th><th>Status</th><th>Publication date</th><th></th></tr></thead><tbody>
    @forelse($posts as $post)
-    <tr class="border-t border-slate-200"><td class="p-3 font-medium">{{ $post->title }}</td><td>{{ $post->published_at && $post->published_at->lte(now()) ? 'Published' : 'Draft / scheduled' }}</td><td>{{ $post->published_at?->timezone('Asia/Dhaka')->format('j M Y H:i') ?? 'Not scheduled' }}</td><td class="p-3 text-right"><a class="text-brand underline" href="{{ route('admin.blog.edit',$post) }}">Edit</a></td></tr>
+    @php($on = $post->is_active && $post->published_at)
+    <tr class="border-t border-slate-200">
+     <td class="p-3 font-medium">{{ $post->title }}</td>
+     <td>
+      <form method="post" action="{{ route('admin.blog.toggle',$post) }}">
+       @csrf @method('PATCH')
+       <button role="switch" aria-checked="{{ $on ? 'true' : 'false' }}" aria-label="Active: {{ $post->title }}" class="flex items-center gap-2">
+        <span aria-hidden="true" class="flex h-5 w-9 items-center rounded-[999px] p-0.5 {{ $on ? 'justify-end bg-green-600' : 'bg-slate-300' }}"><span class="h-4 w-4 rounded-[999px] bg-white shadow"></span></span>
+        <span>{{ $on ? 'Active' : 'Inactive' }}{{ $on && $post->published_at->isFuture() ? ' (scheduled)' : '' }}</span>
+       </button>
+      </form>
+     </td>
+     <td>{{ $post->published_at?->timezone('Asia/Dhaka')->format('j M Y H:i') ?? 'Not scheduled' }}</td>
+     <td class="p-3">
+      <div class="flex justify-end gap-4">
+       <a class="text-brand underline" href="{{ route('admin.blog.edit',$post) }}">Edit</a>
+       <form method="post" action="{{ route('admin.blog.destroy',$post) }}" onsubmit="return confirm('Delete this post permanently?')">@csrf @method('DELETE')<button class="text-red-700 underline">Delete</button></form>
+      </div>
+     </td>
+    </tr>
    @empty
     <tr><td class="p-4" colspan="4">No posts yet.</td></tr>
    @endforelse

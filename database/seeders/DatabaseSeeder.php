@@ -178,6 +178,8 @@ class DatabaseSeeder extends Seeder
             );
         });
 
+        $this->call(BlogSeeder::class);
+
         $password = env('ADMIN_PASSWORD') ?: Str::random(14);
         $admin = User::firstOrCreate(
             ['email' => config('bikrify.admin_email')],

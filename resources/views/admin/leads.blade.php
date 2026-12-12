@@ -1,5 +1,5 @@
 @extends('layouts.admin')
-@section('title','Leads | Bikrify')
+@section('title','Website leads')
 @section('content')
 <div class="mx-auto max-w-6xl px-5 py-12"><h1 class="mb-6 text-3xl font-semibold text-brand">Demo requests</h1>
 <div class="overflow-x-auto"><table class="w-full text-left text-sm">

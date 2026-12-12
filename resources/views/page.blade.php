@@ -1,6 +1,10 @@
 @extends('layouts.app')
 @section('title',$t.' | Bikrify')
 @section('desc',\Illuminate\Support\Str::limit(strip_tags($b),150,''))
+@if($noindex ?? false) @section('robots','noindex, follow') @endif
 @section('content')
-<div class="mx-auto max-w-3xl px-5 py-20"><h1 class="text-4xl font-semibold text-brand">{{ $t }}</h1><p class="mt-5 text-lg">{{ $b }}</p><a href="/#demo" class="mt-8 inline-block rounded-full bg-spark px-7 py-3 font-medium text-white">Talk to us</a></div>
+<div class="wrap section max-w-3xl">
+ <x-breadcrumbs :trail="[$t => url()->current()]"/>
+ <h1 class="h-display mt-5">{{ $t }}</h1><p class="lede">{{ $b }}</p><a href="{{ route('contact') }}" class="btn btn-primary mt-8">Talk to us</a>
+</div>
 @endsection

@@ -85,7 +85,7 @@ Laravel's standard environment variables also control the database, mail, queue,
 | Path | Description |
 | --- | --- |
 | `/` | Redirects to the canonical home page |
-| `/e-commerce-software-company-bangladesh` | Public home page |
+| `/` | Public home page (the old `/e-commerce-software-company-bangladesh` address redirects here) |
 | `/services/{service}` | Service details, addressed by service slug |
 | `/blog` | Published blog articles |
 | `/blog/{post}` | Published article |
@@ -131,7 +131,7 @@ npm run build
 ## Deployment notes
 
 - Set `APP_ENV=production`, `APP_DEBUG=false`, a secure `APP_KEY`, and production-specific database and mail settings.
-- Set `APP_URL=https://bikrify.io` so canonical links and generated URLs use the production domain.
+- Set `APP_URL=https://bikrify.xyz` so canonical links and generated URLs use the production domain.
 - Use a real mail transport and run a persistent queue worker so demo request emails are delivered.
 - Build front-end assets with `npm run build`.
 - Run database migrations during deployment with `php artisan migrate --force`.

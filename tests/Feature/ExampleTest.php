@@ -14,7 +14,7 @@ class ExampleTest extends TestCase
      */
     public function test_the_application_returns_a_successful_response(): void
     {
-        $this->get('/')->assertRedirect(route('home'));
+        $this->get('/')->assertOk();
         foreach ([
             '/services/online-store-order-system' => 'order-management-system-for-facebook-sellers',
             '/services/pos-inventory-system' => 'pos-software-bangladesh',

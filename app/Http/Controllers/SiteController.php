@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 use App\Jobs\ProcessLead;
-use App\Models\{HomeBuildItem,Lead,Post,Service};
+use App\Models\{Category,HomeBuildItem,Lead,Post,Service};
 use Illuminate\Http\Request;
 class SiteController extends Controller {
  public function home(){
@@ -10,7 +10,7 @@ class SiteController extends Controller {
    ->map(fn (string $slug) => '/services/'.$slug);
 
   return view('home',[
-   'latestPosts'=>Post::published()->latest('published_at')->limit(8)->get(),
+   'latestPosts'=>Post::published()->with('category')->latest('published_at')->limit(8)->get(),
    'homeBuildItems'=>HomeBuildItem::orderBy('sort')->orderBy('id')->get()
     ->reject(fn (HomeBuildItem $item) => $draftServicePaths->contains(parse_url($item->url, PHP_URL_PATH))),
   ]);
@@ -48,6 +48,9 @@ class SiteController extends Controller {
    'url'=>route('blog.show',$post->slug),
    'lastmod'=>$post->updated_at,
   ]));
+  foreach(['about','faq','contact'] as $page) $entries->push(['url'=>route($page),'lastmod'=>null]);
+  foreach(['security','policies'] as $path) $entries->push(['url'=>url($path),'lastmod'=>null]);
+  Category::whereHas('posts',fn($q)=>$q->published())->get()->each(fn($category)=>$entries->push(['url'=>route('blog.category',$category),'lastmod'=>null]));
   $urls=$entries->map(function($entry){
    $location=htmlspecialchars($entry['url'],ENT_XML1|ENT_QUOTES,'UTF-8');
    $lastmod=$entry['lastmod']?'<lastmod>'.$entry['lastmod']->toAtomString().'</lastmod>':'';
@@ -55,5 +58,11 @@ class SiteController extends Controller {
   })->join('');
   $x='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'.$urls.'</urlset>';
   return response($x,200,['Content-Type'=>'application/xml']);
+ }
+ public function robots(){
+  $lines=config('seo.indexing')
+   ? ['User-agent: *','Allow: /','Disallow: /admin','Disallow: /api','','Sitemap: '.route('sitemap')]
+   : ['User-agent: *','Disallow: /'];
+  return response(implode("\n",$lines)."\n",200,['Content-Type'=>'text/plain; charset=UTF-8']);
  }
 }
